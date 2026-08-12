@@ -16,6 +16,10 @@ use tokio::net::TcpListener;
 use planista::logger::Log;
 use planista::{load_config, Logger, Server, Store, Wiper};
 
+const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(30);
+const BODY_READ_TIMEOUT: Duration = Duration::from_secs(300);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(BODY_READ_TIMEOUT.as_secs() + 10);
+
 #[tokio::main]
 async fn main() {
     let logger = Arc::new(Logger::stdout());
@@ -94,10 +98,7 @@ async fn main() {
                 let svc = service_fn(move |req: Request<Incoming>| {
                     let server = Arc::clone(&server);
                     async move {
-                        let resp = tokio::time::timeout(
-                            Duration::from_secs(30),
-                            handle_with_read_timeout(server, req),
-                        )
+                        let resp = tokio::time::timeout(REQUEST_TIMEOUT, handle_with_read_timeout(server, req))
                         .await
                         .unwrap_or_else(|_| timeout_response());
                         Ok::<_, Infallible>(resp)
@@ -106,7 +107,7 @@ async fn main() {
 
                 let mut builder = http1::Builder::new();
                 builder.timer(TokioTimer::new());
-                builder.header_read_timeout(Duration::from_secs(5));
+                builder.header_read_timeout(HEADER_READ_TIMEOUT);
                 let conn = builder.serve_connection(io, svc);
                 let fut = graceful.watch(conn);
                 tokio::spawn(async move {
@@ -128,7 +129,7 @@ async fn handle_with_read_timeout(
     server: Arc<Server>,
     req: Request<Incoming>,
 ) -> Response<Full<Bytes>> {
-    match tokio::time::timeout(Duration::from_secs(15), server.handle_incoming(req)).await {
+    match tokio::time::timeout(BODY_READ_TIMEOUT, server.handle_incoming(req)).await {
         Ok(resp) => resp,
         Err(_) => timeout_response(),
     }

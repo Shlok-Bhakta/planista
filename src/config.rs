@@ -3,7 +3,6 @@ use std::time::Duration;
 
 const DEFAULT_LISTEN_ADDR: &str = ":8080";
 const DEFAULT_DB_PATH: &str = "/data/planista.db";
-const DEFAULT_MAX_PLAN_BYTES: i64 = 10 << 20;
 const DEFAULT_MAX_PLANS: usize = 1000;
 const DEFAULT_WIPE_INTERVAL: Duration = Duration::from_secs(120);
 
@@ -12,7 +11,6 @@ pub struct Config {
     pub base_url: String,
     pub listen_addr: String,
     pub db_path: String,
-    pub max_plan_bytes: i64,
     pub max_plans: usize,
     pub wipe_interval: Duration,
 }
@@ -39,20 +37,10 @@ pub fn load_config_from(getenv: impl Fn(&str) -> Option<String>) -> Result<Confi
         base_url,
         listen_addr: value_or_default(getenv("PLANISTA_LISTEN_ADDR"), DEFAULT_LISTEN_ADDR),
         db_path: value_or_default(getenv("PLANISTA_DB_PATH"), DEFAULT_DB_PATH),
-        max_plan_bytes: DEFAULT_MAX_PLAN_BYTES,
         max_plans: DEFAULT_MAX_PLANS,
         wipe_interval: DEFAULT_WIPE_INTERVAL,
     };
 
-    if let Some(value) = getenv("PLANISTA_MAX_PLAN_BYTES").filter(|v| !v.is_empty()) {
-        cfg.max_plan_bytes = value
-            .parse::<i64>()
-            .ok()
-            .filter(|&n| n > 0)
-            .ok_or_else(|| {
-                ConfigError("PLANISTA_MAX_PLAN_BYTES must be a positive integer".into())
-            })?;
-    }
     if let Some(value) = getenv("PLANISTA_MAX_PLANS").filter(|v| !v.is_empty()) {
         cfg.max_plans = value
             .parse::<usize>()
@@ -141,7 +129,6 @@ mod tests {
         assert_eq!(cfg.base_url, "https://plans.example.com");
         assert_eq!(cfg.listen_addr, DEFAULT_LISTEN_ADDR);
         assert_eq!(cfg.db_path, DEFAULT_DB_PATH);
-        assert_eq!(cfg.max_plan_bytes, DEFAULT_MAX_PLAN_BYTES);
         assert_eq!(cfg.max_plans, DEFAULT_MAX_PLANS);
         assert_eq!(cfg.wipe_interval, DEFAULT_WIPE_INTERVAL);
     }
@@ -152,13 +139,11 @@ mod tests {
             ("PLANISTA_BASE_URL", "http://127.0.0.1:9090"),
             ("PLANISTA_LISTEN_ADDR", "127.0.0.1:9090"),
             ("PLANISTA_DB_PATH", "/tmp/custom.db"),
-            ("PLANISTA_MAX_PLAN_BYTES", "2048"),
             ("PLANISTA_MAX_PLANS", "25"),
         ])))
         .unwrap();
         assert_eq!(cfg.listen_addr, "127.0.0.1:9090");
         assert_eq!(cfg.db_path, "/tmp/custom.db");
-        assert_eq!(cfg.max_plan_bytes, 2048);
         assert_eq!(cfg.max_plans, 25);
     }
 
@@ -207,22 +192,6 @@ mod tests {
                     ("PLANISTA_DB_PATH", " "),
                 ],
                 "DB_PATH",
-            ),
-            (
-                "zero bytes",
-                &[
-                    ("PLANISTA_BASE_URL", "https://example.com"),
-                    ("PLANISTA_MAX_PLAN_BYTES", "0"),
-                ],
-                "MAX_PLAN_BYTES",
-            ),
-            (
-                "bad bytes",
-                &[
-                    ("PLANISTA_BASE_URL", "https://example.com"),
-                    ("PLANISTA_MAX_PLAN_BYTES", "many"),
-                ],
-                "MAX_PLAN_BYTES",
             ),
             (
                 "zero plans",
