@@ -10,7 +10,7 @@ Publish HTML only when the user intends it to be public. Treat every permalink a
 ## Publish a document
 
 1. Obtain the Planista origin from the user or the `PLANISTA_URL` environment variable. Do not guess a server URL.
-2. Produce a complete HTML document. Keep it under the server's default 10 MiB limit unless the deployment documents another limit.
+2. Produce a complete HTML document.
 3. Post the raw document and capture the returned permalink:
 
 ```bash
@@ -23,6 +23,6 @@ printf '%s\n' "$permalink"
 
 4. Put the permalink in the destination requested by the user.
 
-Planista returns `413` when the document is too large and `507` when the server has reached its plan limit. Report either condition directly instead of retrying.
+Planista returns `507` when the server has reached its plan limit. Report that condition directly instead of retrying.
 
 Do not search for, expose, or invoke Planista's rotating administrator wipe URL.

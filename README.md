@@ -64,7 +64,6 @@ video_url=$(curl --fail-with-body \
 Uploads return:
 
 - `400` for an empty body
-- `413` when the payload exceeds `PLANISTA_MAX_PLAN_BYTES`; the response suggests compression and mentions `ffmpeg` for video
 - `415` when `Content-Type` is missing or invalid
 - `507` when `PLANISTA_MAX_PLANS` have been retained
 
@@ -99,7 +98,6 @@ Run the current command to delete all plans, truncate the SQLite WAL, and reclai
 | `PLANISTA_BASE_URL` | required | Absolute HTTP(S) origin used for returned links |
 | `PLANISTA_LISTEN_ADDR` | `:8080` | Server listen address |
 | `PLANISTA_DB_PATH` | `/data/planista.db` | SQLite database path |
-| `PLANISTA_MAX_PLAN_BYTES` | `10485760` | Maximum bytes in one payload |
 | `PLANISTA_MAX_PLANS` | `1000` | Maximum retained plans before a wipe |
 
 `PLANISTA_BASE_URL` is required and cannot contain credentials, a path, query, or fragment. Planista never trusts the request `Host` header when constructing links.
