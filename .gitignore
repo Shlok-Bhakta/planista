@@ -1,3 +1,5 @@
+ios/**/xcuserdata/
+ios/build/
 /target/
 /data/
 *.db
